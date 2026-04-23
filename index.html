@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Experience Pricing Calculator — BSD XR</title>
+  <script>
+    try {
+      if (localStorage.getItem('bsdxr-theme') === 'light')
+        document.documentElement.classList.add('light');
+    } catch(e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-background:   10 10 10;
+      --color-surface:      17 17 17;
+      --color-surface-2:    24 24 24;
+      --color-border:       34 34 34;
+      --color-border-light: 51 51 51;
+      --color-text:         229 229 229;
+      --color-muted:        102 102 102;
+      --color-accent:       255 255 255;
+    }
+    :root.light {
+      --color-background:   238 238 238;
+      --color-surface:      228 228 228;
+      --color-surface-2:    218 218 218;
+      --color-border:       204 204 204;
+      --color-border-light: 187 187 187;
+      --color-text:         17 17 17;
+      --color-muted:        119 119 119;
+      --color-accent:       27 79 216;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Space Mono', monospace;
+      background: rgb(var(--color-background));
+      color: rgb(var(--color-text));
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color .25s, color .25s;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgb(var(--color-background) / .96);
+      border-bottom: 1px solid rgb(var(--color-border));
+      backdrop-filter: blur(8px);
+    }
+    .nav-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 32px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-logo img { height: 22px; display: block; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-tagline {
+      font-size: 9px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+
+    /* ── Shared button base ── */
+    .btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border: 1px solid rgb(var(--color-border));
+      background: none;
+      color: rgb(var(--color-muted));
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .btn:hover {
+      border-color: rgb(var(--color-border-light));
+      color: rgb(var(--color-text));
+    }
+    .btn-primary {
+      border-color: rgb(var(--color-accent));
+      color: rgb(var(--color-accent));
+    }
+    .btn-primary:hover {
+      background: rgb(var(--color-accent));
+      color: rgb(var(--color-background));
+    }
+    .theme-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border: 1px solid rgb(var(--color-border));
+      background: none;
+      color: rgb(var(--color-muted));
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .theme-btn:hover {
+      border-color: rgb(var(--color-border-light));
+      color: rgb(var(--color-text));
+    }
+
+    /* ── Page layout ── */
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 40px 32px 60px;
+    }
+    .page-header {
+      margin-bottom: 40px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid rgb(var(--color-border));
+    }
+    .page-label {
+      font-size: 10px;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 8px;
+    }
+    .page-title {
+      font-size: 28px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+    .page-desc {
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      max-width: 620px;
+      line-height: 1.7;
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* ── Calculator sections ── */
+    .calc-form {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .calc-section {
+      border: 1px solid rgb(var(--color-border));
+      background: rgb(var(--color-surface));
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 24px;
+      background: rgb(var(--color-surface-2));
+      border-bottom: 1px solid rgb(var(--color-border));
+    }
+    .section-num {
+      font-size: 9px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      flex-shrink: 0;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .section-body { padding: 24px; }
+
+    /* ── Field base ── */
+    .field-group { margin-bottom: 24px; }
+    .field-group:last-child { margin-bottom: 0; }
+    .field-label {
+      display: block;
+      font-size: 9px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 8px;
+    }
+    .field-sublabel {
+      display: block;
+      font-size: 9px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-top: -4px;
+      margin-bottom: 10px;
+    }
+    .field-input {
+      width: 100%;
+      background: rgb(var(--color-surface-2));
+      border: 1px solid rgb(var(--color-border));
+      color: rgb(var(--color-text));
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .field-input::placeholder { color: rgb(var(--color-muted)); text-transform: uppercase; }
+    .field-input:focus { border-color: rgb(var(--color-border-light)); }
+    .select-input {
+      width: 100%;
+      background: rgb(var(--color-surface-2));
+      border: 1px solid rgb(var(--color-border));
+      color: rgb(var(--color-text));
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 9px 12px;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+    .select-input:focus { border-color: rgb(var(--color-border-light)); }
+    .select-input option { background: rgb(var(--color-surface)); color: rgb(var(--color-text)); }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* ── Option cards (radio) ── */
+    .option-grid {
+      display: grid;
+      gap: 2px;
+    }
+    .option-grid-2 { grid-template-columns: 1fr 1fr; }
+    .option-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .option-grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+    .option-card { position: relative; cursor: pointer; }
+    .option-card input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+    .option-label {
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px;
+      border: 1px solid rgb(var(--color-border));
+      background: rgb(var(--color-surface-2));
+      cursor: pointer;
+      transition: all .15s;
+      height: 100%;
+    }
+    .option-label:hover {
+      border-color: rgb(var(--color-border-light));
+      background: rgb(var(--color-surface));
+    }
+    .option-card input:checked + .option-label {
+      border-color: rgb(var(--color-accent));
+      background: rgb(var(--color-accent) / .06);
+    }
+    .option-name {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+      margin-bottom: 4px;
+    }
+    .option-desc {
+      font-size: 9px;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      line-height: 1.5;
+      flex: 1;
+    }
+    .option-price {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-top: 10px;
+      color: rgb(var(--color-muted));
+    }
+    .option-card input:checked + .option-label .option-price { color: rgb(var(--color-accent)); }
+
+    /* ── Feature checkboxes ── */
+    .feature-category {
+      font-size: 9px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      padding: 12px 0 6px;
+      border-bottom: 1px solid rgb(var(--color-border));
+      margin-bottom: 2px;
+    }
+    .feature-category:first-child { padding-top: 0; }
+    .feature-item { position: relative; cursor: pointer; }
+    .feature-item input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; }
+    .feature-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border: 1px solid rgb(var(--color-border));
+      background: rgb(var(--color-surface-2));
+      cursor: pointer;
+      transition: all .15s;
+      gap: 12px;
+    }
+    .feature-label:hover { border-color: rgb(var(--color-border-light)); }
+    .feature-item input:checked + .feature-label {
+      border-color: rgb(var(--color-accent));
+      background: rgb(var(--color-accent) / .06);
+    }
+    .feature-name {
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      transition: color .15s;
+    }
+    .feature-item input:checked + .feature-label .feature-name { color: rgb(var(--color-text)); }
+    .feature-cost {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color .15s;
+    }
+    .feature-item input:checked + .feature-label .feature-cost { color: rgb(var(--color-accent)); }
+
+    /* ── NPC counter ── */
+    .counter-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid rgb(var(--color-border));
+      background: rgb(var(--color-surface-2));
+    }
+    .counter-label {
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      flex: 1;
+    }
+    .counter-controls { display: flex; align-items: center; gap: 8px; }
+    .counter-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgb(var(--color-border));
+      background: none;
+      color: rgb(var(--color-text));
+      cursor: pointer;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .counter-btn:hover { border-color: rgb(var(--color-border-light)); background: rgb(var(--color-surface)); }
+    .counter-val {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      min-width: 24px;
+      text-align: center;
+    }
+    .counter-cost {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-accent));
+      min-width: 60px;
+      text-align: right;
+    }
+    .field-hint {
+      font-size: 9px;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* ── Estimate panel ── */
+    .estimate-panel {
+      position: sticky;
+      top: 68px;
+      border: 1px solid rgb(var(--color-border));
+      background: rgb(var(--color-surface));
+    }
+    .estimate-header {
+      padding: 14px 20px;
+      background: rgb(var(--color-surface-2));
+      border-bottom: 1px solid rgb(var(--color-border));
+    }
+    .estimate-eyebrow {
+      font-size: 9px;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 3px;
+    }
+    .estimate-panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .estimate-body { padding: 14px 20px; }
+    .estimate-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgb(var(--color-border));
+    }
+    .estimate-row:last-child { border-bottom: none; }
+    .estimate-row-key {
+      font-size: 9px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      line-height: 1.4;
+      flex: 1;
+    }
+    .estimate-row-val {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .estimate-row-val.discount { color: #4ade80; }
+    .estimate-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: rgb(var(--color-surface-2));
+      border-top: 1px solid rgb(var(--color-border));
+    }
+    .estimate-total-key {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .estimate-total-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: rgb(var(--color-accent));
+    }
+    .estimate-currency {
+      font-size: 9px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      text-align: right;
+      padding: 5px 20px 10px;
+    }
+    .estimate-actions {
+      padding: 14px 20px;
+      border-top: 1px solid rgb(var(--color-border));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .estimate-actions .btn {
+      width: 100%;
+      text-align: center;
+      padding: 10px 14px;
+    }
+    .estimate-disclaimer {
+      padding: 14px 20px;
+      border-top: 1px solid rgb(var(--color-border));
+    }
+    .estimate-disclaimer-title {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 6px;
+    }
+    .estimate-disclaimer-body {
+      font-size: 9px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      line-height: 1.7;
+    }
+
+    /* ── Full disclaimer ── */
+    .full-disclaimer {
+      margin-top: 32px;
+      padding: 18px 22px;
+      border: 1px solid rgb(var(--color-border));
+      background: rgb(var(--color-surface));
+    }
+    .full-disclaimer-title {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 8px;
+    }
+    .full-disclaimer-body {
+      font-size: 9px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      line-height: 1.8;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid rgb(var(--color-border));
+      margin-top: 60px;
+    }
+    .footer-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-text {
+      font-size: 9px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a {
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      text-decoration: none;
+      transition: color .15s;
+    }
+    .footer-links a:hover { color: rgb(var(--color-text)); }
+
+    /* ── Print styles ── */
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body > nav,
+      body > .page,
+      body > footer { display: none !important; }
+      #print-view { display: block !important; }
+
+      /* Print view styles */
+      #print-view {
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        line-height: 1.6;
+        color: #111111;
+        background: #ffffff;
+        padding: 40px 48px;
+      }
+      .pv-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 28px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #111111;
+      }
+      .pv-logo { height: 32px; }
+      .pv-header-right { text-align: right; }
+      .pv-doc-type {
+        font-size: 8px;
+        letter-spacing: .25em;
+        text-transform: uppercase;
+        color: #777777;
+        margin-bottom: 4px;
+      }
+      .pv-doc-title {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+      }
+      .pv-meta {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #cccccc;
+      }
+      .pv-meta-key {
+        font-size: 8px;
+        letter-spacing: .2em;
+        text-transform: uppercase;
+        color: #777777;
+        margin-bottom: 3px;
+      }
+      .pv-meta-val {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+      }
+      .pv-two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      .pv-section { margin-bottom: 20px; }
+      .pv-section-title {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: .22em;
+        text-transform: uppercase;
+        color: #777777;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #dddddd;
+        margin-bottom: 6px;
+      }
+      .pv-item {
+        font-size: 9px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        padding: 4px 0;
+        border-bottom: 1px solid #eeeeee;
+      }
+      .pv-item:last-child { border-bottom: none; }
+      .pv-item-muted { color: #999999; }
+      .pv-breakdown-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 0;
+        border-bottom: 1px solid #eeeeee;
+        font-size: 9px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .pv-breakdown-row:last-child { border-bottom: none; }
+      .pv-breakdown-key { color: #555555; }
+      .pv-breakdown-val { font-weight: 700; }
+      .pv-breakdown-val.pv-discount { color: #16a34a; }
+      .pv-total-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 18px;
+        background: #111111;
+        color: #ffffff;
+        margin: 20px 0 6px;
+      }
+      .pv-total-key {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .2em;
+        text-transform: uppercase;
+      }
+      .pv-total-val {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: .04em;
+      }
+      .pv-cad-note {
+        font-size: 8px;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        color: #777777;
+        margin-bottom: 20px;
+      }
+      .pv-disclaimer-box {
+        padding: 14px 16px;
+        border: 1px solid #cccccc;
+        background: #f5f5f5;
+        margin-bottom: 24px;
+      }
+      .pv-disclaimer-title {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: .22em;
+        text-transform: uppercase;
+        color: #777777;
+        margin-bottom: 6px;
+      }
+      .pv-disclaimer-text {
+        font-size: 9px;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: #888888;
+        line-height: 1.7;
+      }
+      .pv-footer {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 14px;
+        border-top: 1px solid #cccccc;
+      }
+      .pv-footer-text {
+        font-size: 8px;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        color: #999999;
+      }
+    }
+
+    /* ── Print view hidden on screen ── */
+    #print-view { display: none; }
+
+    /* ── Responsive ── */
+    @media (max-width: 1000px) {
+      .main-layout { grid-template-columns: 1fr; }
+      .estimate-panel { position: static; order: -1; }
+      .option-grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 700px) {
+      .page { padding: 24px 16px 48px; }
+      .nav-inner { padding: 0 16px; }
+      .nav-tagline { display: none; }
+      .option-grid-2,
+      .option-grid-3,
+      .option-grid-4 { grid-template-columns: 1fr; }
+      .input-row { grid-template-columns: 1fr; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+      .page-title { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-inner">
+      <a href="#" class="nav-logo" style="display:flex;align-items:center;text-decoration:none">
+        <img id="nav-logo" src="branding/logo-dark.png" alt="BSD XR" style="height:22px;display:block;max-width:none" />
+      </a>
+      <div class="nav-right">
+        <span class="nav-tagline">VR Pricing Calculator</span>
+        <button class="theme-btn" id="theme-btn">&#9683; Light</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page">
+
+    <div class="page-header">
+      <div class="page-label">BSD XR — Bit Space Development Ltd.</div>
+      <div class="page-title">VR Experience<br>Pricing Calculator</div>
+      <div class="page-desc">Configure your project requirements to generate an indicative cost estimate. All figures are in Canadian Dollars (CAD) and exclude applicable taxes.</div>
+    </div>
+
+    <div class="main-layout">
+
+      <!-- ── CALCULATOR FORM ── -->
+      <div class="calc-form">
+
+        <!-- 01 Project Details -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">01</span>
+            <span class="section-title">Project Details</span>
+          </div>
+          <div class="section-body">
+            <div class="input-row" style="margin-bottom:16px">
+              <div>
+                <label class="field-label" for="proj-name">Project Name</label>
+                <input class="field-input" type="text" id="proj-name" placeholder="e.g. Safety Training VR" />
+              </div>
+              <div>
+                <label class="field-label" for="client-name">Client / Organisation</label>
+                <input class="field-input" type="text" id="client-name" placeholder="Company name" />
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="industry">Industry</label>
+              <select class="select-input" id="industry">
+                <option value="Aerospace">Aerospace</option>
+                <option value="Construction">Construction</option>
+                <option value="Education" selected>Education</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Manufacturing">Manufacturing</option>
+                <option value="Mining">Mining</option>
+                <option value="Railways">Railways</option>
+                <option value="Retail">Retail</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 02 Project Type -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">02</span>
+            <span class="section-title">Project Type</span>
+          </div>
+          <div class="section-body">
+            <label class="field-label">Select the primary purpose of the VR experience</label>
+            <div class="option-grid option-grid-2" id="proj-type-grid"></div>
+          </div>
+        </div>
+
+        <!-- 03 Platform -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">03</span>
+            <span class="section-title">Target Platform</span>
+          </div>
+          <div class="section-body">
+            <label class="field-label">Which hardware platform will the experience run on?</label>
+            <div class="option-grid option-grid-2" id="platform-grid"></div>
+          </div>
+        </div>
+
+        <!-- 04 Scale & Scope -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">04</span>
+            <span class="section-title">Scale & Scope</span>
+          </div>
+          <div class="section-body">
+            <div class="field-group">
+              <label class="field-label">Number of Scenes / Levels</label>
+              <div class="option-grid option-grid-4" id="scenes-grid"></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Content Volume</label>
+              <span class="field-sublabel">Density of interactive elements, guided content, and unique objects per scene</span>
+              <div class="option-grid option-grid-4" id="content-grid"></div>
+            </div>
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label">Visual Fidelity / Level of Detail</label>
+              <span class="field-sublabel">Art quality, environment complexity, and rendering fidelity</span>
+              <div class="option-grid option-grid-4" id="fidelity-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 05 Features -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">05</span>
+            <span class="section-title">Features & Interactions</span>
+          </div>
+          <div class="section-body">
+            <label class="field-label" style="margin-bottom:12px">Select all features required for your experience</label>
+            <div id="features-grid"></div>
+            <div style="margin-top:16px">
+              <div class="feature-category">NPC Characters</div>
+              <div class="counter-row">
+                <span class="counter-label">AI-Driven NPC Character Types</span>
+                <div class="counter-controls">
+                  <button class="counter-btn" id="npc-dec">&#8722;</button>
+                  <span class="counter-val" id="npc-val">0</span>
+                  <button class="counter-btn" id="npc-inc">+</button>
+                </div>
+                <span class="counter-cost" id="npc-cost">$0</span>
+              </div>
+              <div class="field-hint">$6,000 per character type &mdash; includes rigging, animation set, and AI behaviour scripting</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 06 Assets & Audio -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">06</span>
+            <span class="section-title">Assets & Audio</span>
+          </div>
+          <div class="section-body">
+            <div class="field-group">
+              <label class="field-label">3D Asset Source</label>
+              <div class="option-grid option-grid-2" id="assets-grid"></div>
+            </div>
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label">Audio Requirements</label>
+              <div class="option-grid option-grid-2" id="audio-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 07 Deployment & Timeline -->
+        <div class="calc-section">
+          <div class="section-header">
+            <span class="section-num">07</span>
+            <span class="section-title">Deployment & Timeline</span>
+          </div>
+          <div class="section-body">
+            <div class="field-group">
+              <label class="field-label">Deployment Requirements</label>
+              <span class="field-sublabel">Select all that apply</span>
+              <div id="deployment-grid"></div>
+            </div>
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label">Target Timeline</label>
+              <div class="option-grid option-grid-3" id="timeline-grid"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── ESTIMATE PANEL ── -->
+      <div class="estimate-panel">
+        <div class="estimate-header">
+          <div class="estimate-eyebrow">Live Estimate</div>
+          <div class="estimate-panel-title">Cost Breakdown</div>
+        </div>
+        <div class="estimate-body" id="estimate-body"></div>
+        <div class="estimate-total-row">
+          <span class="estimate-total-key">Total Estimate</span>
+          <span class="estimate-total-val" id="estimate-total">$25,000</span>
+        </div>
+        <div class="estimate-currency">CAD &mdash; Excl. Taxes</div>
+        <div class="estimate-actions">
+          <button class="btn btn-primary" id="export-pdf-btn">Export PDF Estimate</button>
+          <button class="btn" id="reset-btn">Reset Calculator</button>
+        </div>
+        <div class="estimate-disclaimer">
+          <div class="estimate-disclaimer-title">Estimate Disclaimer</div>
+          <div class="estimate-disclaimer-body">This is an indicative estimate only. All projects require a formal discovery and scoping session to confirm costs. BSD XR always provides estimates prior to any engagement.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="full-disclaimer">
+      <div class="full-disclaimer-title">Important Notice &mdash; Estimate Accuracy</div>
+      <div class="full-disclaimer-body">
+        This calculator generates indicative estimates based on typical project parameters. Actual costs may vary based on specific requirements, existing asset availability, integration complexity, revision cycles, and stakeholder involvement. All figures are in Canadian Dollars (CAD) and exclude applicable taxes (GST / PST / HST). This tool does not constitute a formal quote or commitment. Every enquiry receives a dedicated estimate following a discovery conversation. Contact us at info@bsdxr.com or visit bsdxr.com/contact to begin your project.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Print view (hidden on screen, shown when printing) -->
+  <div id="print-view"></div>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-text">&#169; 2026 Bit Space Development Ltd. &mdash; BSD XR</span>
+      <div class="footer-links">
+        <a href="https://bsdxr.com" target="_blank" rel="noopener">bsdxr.com</a>
+        <a href="https://bsdxr.com/contact" target="_blank" rel="noopener">Contact</a>
+        <a href="mailto:info@bsdxr.com">info@bsdxr.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ─────────────────────────────────────────────────────────────────────────
+    // DATA
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const PROJECT_TYPES = [
+      { id: 'training',    name: 'Training / Simulation',    desc: 'Safety, procedural, or skills-based training environments', base: 25000 },
+      { id: 'product',     name: 'Product Visualisation',    desc: 'Interactive 3D product showcase and configuration', base: 20000 },
+      { id: 'tour',        name: 'Virtual Tour',             desc: 'Guided walkthroughs of real or conceptual spaces', base: 22000 },
+      { id: 'interactive', name: 'Interactive Experience',   desc: 'Branded, narrative, or event-driven immersive experience', base: 28000 },
+      { id: 'game',        name: 'Game / Gamified Learning', desc: 'Game mechanics applied to engagement or education objectives', base: 32000 },
+      { id: 'custom',      name: 'Custom / Hybrid',          desc: 'Unique concept or multi-category scope requiring bespoke design', base: 25000 },
+    ];
+
+    const PLATFORMS = [
+      { id: 'quest',  name: 'Meta Quest',    desc: 'Standalone VR — Quest 2, 3, Pro. No PC required.', mod: 0 },
+      { id: 'pcvr',   name: 'PC VR',         desc: 'SteamVR / OpenXR — Valve Index, HP Reverb, Varjo.', mod: 5000 },
+      { id: 'mobile', name: 'Mobile VR',     desc: 'Cardboard-class or low-end devices. Lower fidelity ceiling.', mod: -3000 },
+      { id: 'multi',  name: 'Multi-Platform', desc: 'Quest + PC VR. Broadest deployment reach.', mod: 18000 },
+    ];
+
+    const SCENES = [
+      { id: 's1', name: '1 Scene',     desc: 'Single contained environment', cost: 0 },
+      { id: 's2', name: '2–3 Scenes',  desc: 'Small scope, concise experience', cost: 10000 },
+      { id: 's3', name: '4–6 Scenes',  desc: 'Medium scope, varied environments', cost: 22000 },
+      { id: 's4', name: '7–10 Scenes', desc: 'Large scope, complex structure', cost: 38000 },
+      { id: 's5', name: '11+ Scenes',  desc: 'Enterprise-scale deployment', cost: 60000 },
+    ];
+
+    const CONTENT = [
+      { id: 'c1', name: 'Minimal',       desc: 'Core experience, limited interactables', mult: 1.0 },
+      { id: 'c2', name: 'Standard',      desc: 'Moderate content density and variety', mult: 1.15 },
+      { id: 'c3', name: 'Extensive',     desc: 'High content volume, many interactables', mult: 1.35 },
+      { id: 'c4', name: 'Comprehensive', desc: 'Maximum breadth, depth, and complexity', mult: 1.6 },
+    ];
+
+    const FIDELITY = [
+      { id: 'f1', name: 'Basic',          desc: 'Stylised or low-poly. Functional over visual.', mult: 1.0 },
+      { id: 'f2', name: 'Standard',       desc: 'Clean, professional mid-fidelity assets.', mult: 1.2 },
+      { id: 'f3', name: 'High Fidelity',  desc: 'Detailed environments, realistic materials.', mult: 1.5 },
+      { id: 'f4', name: 'Photorealistic', desc: 'Maximum accuracy, full PBR, scan-quality.', mult: 1.9 },
+    ];
+
+    const FEATURES = [
+      {
+        category: 'Locomotion & Interaction',
+        items: [
+          { id: 'ff_loco',   name: 'Advanced Locomotion System',  cost: 3000 },
+          { id: 'ff_phys',   name: 'Physics Interaction',         cost: 4000 },
+        ]
+      },
+      {
+        category: 'UI & Scenario Logic',
+        items: [
+          { id: 'ff_ui',     name: 'Custom UI / Menu System',     cost: 5000 },
+          { id: 'ff_branch', name: 'Branching Scenarios',         cost: 8000 },
+          { id: 'ff_assess', name: 'Assessment / Scoring System', cost: 5000 },
+        ]
+      },
+      {
+        category: 'Connected Systems',
+        items: [
+          { id: 'ff_multi',     name: 'Multiplayer (Up to 4 Users)', cost: 18000 },
+          { id: 'ff_lms',       name: 'LMS Integration (xAPI/SCORM)', cost: 7000 },
+          { id: 'ff_analytics', name: 'Analytics & Reporting Dashboard', cost: 6000 },
+        ]
+      },
+      {
+        category: 'Advanced Input',
+        items: [
+          { id: 'ff_hand',   name: 'Hand Tracking',               cost: 5000 },
+          { id: 'ff_eye',    name: 'Eye Tracking',                cost: 4000 },
+          { id: 'ff_voice',  name: 'Voice Interaction',           cost: 8000 },
+          { id: 'ff_haptic', name: 'Haptic Feedback Design',      cost: 2500 },
+        ]
+      },
+      {
+        category: 'Audio & Immersion',
+        items: [
+          { id: 'ff_spatial', name: 'Spatial Audio Design', cost: 4000 },
+        ]
+      },
+    ];
+
+    const ASSETS = [
+      { id: 'a1', name: 'Client Provides All Assets',    desc: 'You supply all 3D models, textures, and reference. Discount applied.', type: 'discount', val: 0.10 },
+      { id: 'a2', name: 'Mixed — Provided + Custom',     desc: 'Some existing assets, remainder custom-modelled by BSD XR.', type: 'flat', val: 0 },
+      { id: 'a3', name: 'Basic Custom Modelling',        desc: 'Full custom 3D asset creation — standard environment complexity.', type: 'flat', val: 8000 },
+      { id: 'a4', name: 'Detailed Custom Modelling',     desc: 'Complex environments, high-detail characters, custom rigs.', type: 'flat', val: 20000 },
+    ];
+
+    const AUDIO = [
+      { id: 'au1', name: 'Stock Sound Effects',    desc: 'Licensed SFX library. No custom audio production.', cost: 0 },
+      { id: 'au2', name: 'Custom Sound Design',    desc: 'Original SFX, ambiences, and interactive audio.', cost: 3500 },
+      { id: 'au3', name: 'Voice Over',             desc: 'Professional VO recording for up to 3 characters.', cost: 4500 },
+      { id: 'au4', name: 'Full Audio Production',  desc: 'Custom SFX + spatial audio + VO + music composition.', cost: 10000 },
+    ];
+
+    const DEPLOYMENT = [
+      { id: 'd1', name: 'Dev / Internal Build',      cost: 0 },
+      { id: 'd2', name: 'Quest App Lab Submission',  cost: 1500 },
+      { id: 'd3', name: 'MDM Fleet Deployment',      cost: 2500 },
+      { id: 'd4', name: 'Enterprise Distribution',   cost: 4000 },
+    ];
+
+    const TIMELINES = [
+      { id: 't1', name: 'Standard',  desc: '4–6 months. Full discovery, design, and QA cycle.', mult: 1.0 },
+      { id: 't2', name: 'Expedited', desc: '2–3 months. Compressed milestones, dedicated resources.', mult: 1.25 },
+      { id: 't3', name: 'Rush',      desc: 'Under 6 weeks. Maximum resource allocation required.', mult: 1.5 },
+    ];
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const state = {
+      projType:   'training',
+      platform:   'quest',
+      scenes:     's1',
+      content:    'c1',
+      fidelity:   'f1',
+      features:   new Set(),
+      npcCount:   0,
+      assets:     'a2',
+      audio:      'au1',
+      deployment: new Set(['d1']),
+      timeline:   't1',
+    };
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // HELPERS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function fmt(n) {
+      return '$' + Math.round(Math.abs(n)).toLocaleString('en-CA');
+    }
+
+    function fmtSigned(n) {
+      if (n > 0)  return '+' + fmt(n);
+      if (n < 0)  return '\u2212' + fmt(n);
+      return 'Included';
+    }
+
+    function fmtMult(m) {
+      return '\u00d7' + m.toFixed(2);
+    }
+
+    function findById(arr, id) {
+      return arr.find(x => x.id === id);
+    }
+
+    function featureByItemId(id) {
+      for (const cat of FEATURES) {
+        const item = cat.items.find(i => i.id === id);
+        if (item) return item;
+      }
+      return null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CALCULATE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function calculate() {
+      const pt = findById(PROJECT_TYPES, state.projType);
+      const pl = findById(PLATFORMS,     state.platform);
+      const sc = findById(SCENES,        state.scenes);
+      const co = findById(CONTENT,       state.content);
+      const fi = findById(FIDELITY,      state.fidelity);
+      const tl = findById(TIMELINES,     state.timeline);
+      const as = findById(ASSETS,        state.assets);
+      const au = findById(AUDIO,         state.audio);
+
+      const baseCost      = pt.base + pl.mod + sc.cost;
+      const scopeMult     = co.mult * fi.mult;
+      const scopeSubtotal = baseCost * scopeMult;
+      const scopeAdded    = scopeSubtotal - baseCost;
+
+      let featuresCost = 0;
+      state.features.forEach(fid => {
+        const item = featureByItemId(fid);
+        if (item) featuresCost += item.cost;
+      });
+      featuresCost += state.npcCount * 6000;
+
+      const assetDiscount = as.type === 'discount' ? scopeSubtotal * as.val : 0;
+      const assetsCost    = as.type === 'flat'     ? as.val                  : 0;
+      const audioCost     = au.cost;
+
+      let deploymentCost = 0;
+      state.deployment.forEach(did => {
+        const d = findById(DEPLOYMENT, did);
+        if (d) deploymentCost += d.cost;
+      });
+
+      const subtotal     = scopeSubtotal + featuresCost + assetsCost + audioCost + deploymentCost - assetDiscount;
+      const tlAdded      = subtotal * (tl.mult - 1);
+      const total        = subtotal * tl.mult;
+
+      return { pt, pl, sc, co, fi, tl, as, au,
+        baseCost, scopeMult, scopeSubtotal, scopeAdded,
+        featuresCost, assetsCost, assetDiscount,
+        audioCost, deploymentCost,
+        subtotal, tlAdded, total };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RENDER ESTIMATE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function renderEstimate() {
+      const c = calculate();
+      const body    = document.getElementById('estimate-body');
+      const totalEl = document.getElementById('estimate-total');
+
+      const rows = [];
+
+      rows.push({ key: 'Base — ' + c.pt.name,       val: fmt(c.pt.base) });
+
+      if (c.pl.mod !== 0)
+        rows.push({ key: 'Platform — ' + c.pl.name,  val: fmtSigned(c.pl.mod) });
+
+      if (c.sc.cost > 0)
+        rows.push({ key: 'Scenes — ' + c.sc.name,    val: '+' + fmt(c.sc.cost) });
+
+      if (c.scopeMult !== 1.0)
+        rows.push({ key: 'Content ' + fmtMult(c.co.mult) + ' \u00d7 Fidelity ' + fmtMult(c.fi.mult),
+                    val: '+' + fmt(c.scopeAdded) });
+
+      if (c.featuresCost > 0)
+        rows.push({ key: 'Features & Interactions',  val: '+' + fmt(c.featuresCost) });
+
+      if (c.assetsCost > 0)
+        rows.push({ key: 'Custom 3D Assets',         val: '+' + fmt(c.assetsCost) });
+
+      if (c.assetDiscount > 0)
+        rows.push({ key: 'Client Assets Discount',   val: '\u2212' + fmt(c.assetDiscount), discount: true });
+
+      if (c.audioCost > 0)
+        rows.push({ key: 'Audio Production',         val: '+' + fmt(c.audioCost) });
+
+      if (c.deploymentCost > 0)
+        rows.push({ key: 'Deployment',               val: '+' + fmt(c.deploymentCost) });
+
+      if (c.tl.mult !== 1.0)
+        rows.push({ key: 'Timeline (' + c.tl.name + ') ' + fmtMult(c.tl.mult),
+                    val: '+' + fmt(c.tlAdded) });
+
+      body.innerHTML = rows.map(r =>
+        '<div class="estimate-row">' +
+          '<span class="estimate-row-key">' + r.key + '</span>' +
+          '<span class="estimate-row-val' + (r.discount ? ' discount' : '') + '">' + r.val + '</span>' +
+        '</div>'
+      ).join('');
+
+      totalEl.textContent = fmt(c.total);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RENDER RADIO GROUP
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function priceLabel(item) {
+      if (item.type === 'discount') return '\u221210% Discount';
+      if (item.type === 'flat')     return item.val === 0 ? 'Included' : '+' + fmt(item.val);
+      if (item.mod  !== undefined)  return item.mod === 0 ? 'Included' : fmtSigned(item.mod);
+      if (item.cost !== undefined)  return item.cost === 0 ? 'Included' : '+' + fmt(item.cost);
+      if (item.mult !== undefined)  return fmtMult(item.mult);
+      if (item.base !== undefined)  return 'From ' + fmt(item.base);
+      return '';
+    }
+
+    function renderRadioGroup(containerId, data, stateKey, name) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = data.map(item =>
+        '<label class="option-card">' +
+          '<input type="radio" name="' + name + '" value="' + item.id + '"' +
+            (state[stateKey] === item.id ? ' checked' : '') + ' />' +
+          '<div class="option-label">' +
+            '<div class="option-name">' + item.name + '</div>' +
+            '<div class="option-desc">' + item.desc + '</div>' +
+            '<div class="option-price">' + priceLabel(item) + '</div>' +
+          '</div>' +
+        '</label>'
+      ).join('');
+
+      el.querySelectorAll('input[type="radio"]').forEach(input => {
+        input.addEventListener('change', () => {
+          state[stateKey] = input.value;
+          renderEstimate();
+        });
+      });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RENDER FEATURES
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function renderFeatures() {
+      const el = document.getElementById('features-grid');
+      let html = '';
+      FEATURES.forEach(cat => {
+        html += '<div class="feature-category">' + cat.category + '</div>';
+        cat.items.forEach(item => {
+          html +=
+            '<label class="feature-item">' +
+              '<input type="checkbox" value="' + item.id + '"' +
+                (state.features.has(item.id) ? ' checked' : '') + ' />' +
+              '<div class="feature-label">' +
+                '<span class="feature-name">' + item.name + '</span>' +
+                '<span class="feature-cost">+' + fmt(item.cost) + '</span>' +
+              '</div>' +
+            '</label>';
+        });
+      });
+      el.innerHTML = html;
+
+      el.querySelectorAll('input[type="checkbox"]').forEach(input => {
+        input.addEventListener('change', () => {
+          if (input.checked) state.features.add(input.value);
+          else               state.features.delete(input.value);
+          renderEstimate();
+        });
+      });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RENDER DEPLOYMENT (checkbox group)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function renderDeployment() {
+      const el = document.getElementById('deployment-grid');
+      el.innerHTML = DEPLOYMENT.map(item =>
+        '<label class="feature-item" style="margin-bottom:2px">' +
+          '<input type="checkbox" value="' + item.id + '"' +
+            (state.deployment.has(item.id) ? ' checked' : '') + ' />' +
+          '<div class="feature-label">' +
+            '<span class="feature-name">' + item.name + '</span>' +
+            '<span class="feature-cost">' + (item.cost === 0 ? 'Included' : '+' + fmt(item.cost)) + '</span>' +
+          '</div>' +
+        '</label>'
+      ).join('');
+
+      el.querySelectorAll('input[type="checkbox"]').forEach(input => {
+        input.addEventListener('change', () => {
+          if (input.checked) state.deployment.add(input.value);
+          else               state.deployment.delete(input.value);
+          renderEstimate();
+        });
+      });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function init() {
+      renderRadioGroup('proj-type-grid', PROJECT_TYPES, 'projType', 'proj-type');
+      renderRadioGroup('platform-grid',  PLATFORMS,     'platform',  'platform');
+      renderRadioGroup('scenes-grid',    SCENES,        'scenes',    'scenes');
+      renderRadioGroup('content-grid',   CONTENT,       'content',   'content');
+      renderRadioGroup('fidelity-grid',  FIDELITY,      'fidelity',  'fidelity');
+      renderFeatures();
+      renderRadioGroup('assets-grid',    ASSETS,        'assets',    'assets');
+      renderRadioGroup('audio-grid',     AUDIO,         'audio',     'audio');
+      renderDeployment();
+      renderRadioGroup('timeline-grid',  TIMELINES,     'timeline',  'timeline');
+      renderEstimate();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // NPC COUNTER
+    // ─────────────────────────────────────────────────────────────────────────
+
+    document.getElementById('npc-dec').addEventListener('click', () => {
+      if (state.npcCount > 0) {
+        state.npcCount--;
+        document.getElementById('npc-val').textContent  = state.npcCount;
+        document.getElementById('npc-cost').textContent = state.npcCount > 0 ? fmt(state.npcCount * 6000) : '$0';
+        renderEstimate();
+      }
+    });
+    document.getElementById('npc-inc').addEventListener('click', () => {
+      state.npcCount++;
+      document.getElementById('npc-val').textContent  = state.npcCount;
+      document.getElementById('npc-cost').textContent = fmt(state.npcCount * 6000);
+      renderEstimate();
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // THEME TOGGLE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const htmlEl   = document.documentElement;
+    const themeBtn = document.getElementById('theme-btn');
+    const navLogo  = document.getElementById('nav-logo');
+
+    function applyTheme(makeDark) {
+      if (makeDark) {
+        htmlEl.classList.remove('light');
+        themeBtn.textContent = '\u25D1 Light';
+        navLogo.src = 'branding/logo-dark.png';
+        localStorage.setItem('bsdxr-theme', 'dark');
+      } else {
+        htmlEl.classList.add('light');
+        themeBtn.textContent = '\u25D0 Dark';
+        navLogo.src = 'branding/logo-light.png';
+        localStorage.setItem('bsdxr-theme', 'light');
+      }
+    }
+
+    (function syncThemeOnLoad() {
+      const isLight = htmlEl.classList.contains('light');
+      themeBtn.textContent = isLight ? '\u25D0 Dark' : '\u25D1 Light';
+      navLogo.src = isLight ? 'branding/logo-light.png' : 'branding/logo-dark.png';
+    })();
+
+    themeBtn.addEventListener('click', () => {
+      applyTheme(htmlEl.classList.contains('light'));
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RESET
+    // ─────────────────────────────────────────────────────────────────────────
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      state.projType = 'training';
+      state.platform = 'quest';
+      state.scenes   = 's1';
+      state.content  = 'c1';
+      state.fidelity = 'f1';
+      state.features.clear();
+      state.npcCount = 0;
+      state.assets   = 'a2';
+      state.audio    = 'au1';
+      state.deployment = new Set(['d1']);
+      state.timeline = 't1';
+      document.getElementById('proj-name').value   = '';
+      document.getElementById('client-name').value = '';
+      document.getElementById('industry').value    = 'Education';
+      document.getElementById('npc-val').textContent  = '0';
+      document.getElementById('npc-cost').textContent = '$0';
+      init();
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // EXPORT PDF
+    // ─────────────────────────────────────────────────────────────────────────
+
+    document.getElementById('export-pdf-btn').addEventListener('click', () => {
+      const c           = calculate();
+      const projName    = document.getElementById('proj-name').value.trim()   || 'VR Experience';
+      const clientName  = document.getElementById('client-name').value.trim() || '\u2014';
+      const industryEl  = document.getElementById('industry');
+      const industryVal = industryEl.options[industryEl.selectedIndex].text;
+      const today       = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+
+      // Selected features list
+      const featureLines = [];
+      FEATURES.forEach(cat => {
+        cat.items.forEach(item => {
+          if (state.features.has(item.id))
+            featureLines.push(item.name + ' \u2014 +' + fmt(item.cost));
+        });
+      });
+      if (state.npcCount > 0)
+        featureLines.push('NPC Characters (' + state.npcCount + ' types) \u2014 +' + fmt(state.npcCount * 6000));
+      const featuresHTML = featureLines.length
+        ? featureLines.map(f => '<div class="pv-item">' + f + '</div>').join('')
+        : '<div class="pv-item pv-item-muted">None Selected</div>';
+
+      // Deployment list
+      const deployLines = [];
+      state.deployment.forEach(did => {
+        const d = findById(DEPLOYMENT, did);
+        if (d) deployLines.push(d.name + (d.cost > 0 ? ' \u2014 +' + fmt(d.cost) : ' \u2014 Included'));
+      });
+      const deployHTML = deployLines.map(d => '<div class="pv-item">' + d + '</div>').join('');
+
+      // Breakdown rows
+      const breakdownRows = [];
+      breakdownRows.push({ key: 'Base \u2014 ' + c.pt.name, val: fmt(c.pt.base), cls: '' });
+      if (c.pl.mod !== 0)
+        breakdownRows.push({ key: 'Platform \u2014 ' + c.pl.name, val: fmtSigned(c.pl.mod), cls: '' });
+      if (c.sc.cost > 0)
+        breakdownRows.push({ key: 'Scenes \u2014 ' + c.sc.name, val: '+' + fmt(c.sc.cost), cls: '' });
+      if (c.scopeMult !== 1.0)
+        breakdownRows.push({ key: 'Content & Fidelity Scaling (' + fmtMult(c.scopeMult) + ')', val: '+' + fmt(c.scopeAdded), cls: '' });
+      if (c.featuresCost > 0)
+        breakdownRows.push({ key: 'Features & Interactions', val: '+' + fmt(c.featuresCost), cls: '' });
+      if (c.assetsCost > 0)
+        breakdownRows.push({ key: 'Custom 3D Assets', val: '+' + fmt(c.assetsCost), cls: '' });
+      if (c.assetDiscount > 0)
+        breakdownRows.push({ key: 'Client Assets Discount', val: '\u2212' + fmt(c.assetDiscount), cls: 'pv-discount' });
+      if (c.audioCost > 0)
+        breakdownRows.push({ key: 'Audio Production', val: '+' + fmt(c.audioCost), cls: '' });
+      if (c.deploymentCost > 0)
+        breakdownRows.push({ key: 'Deployment', val: '+' + fmt(c.deploymentCost), cls: '' });
+      if (c.tl.mult !== 1.0)
+        breakdownRows.push({ key: 'Timeline Adjustment (' + c.tl.name + ' ' + fmtMult(c.tl.mult) + ')', val: '+' + fmt(c.tlAdded), cls: '' });
+
+      const breakdownHTML = breakdownRows.map(r =>
+        '<div class="pv-breakdown-row">' +
+          '<span class="pv-breakdown-key">' + r.key + '</span>' +
+          '<span class="pv-breakdown-val ' + r.cls + '">' + r.val + '</span>' +
+        '</div>'
+      ).join('');
+
+      const logoSrc = 'branding/logo-light.png';
+
+      document.getElementById('print-view').innerHTML =
+        '<div class="pv-header">' +
+          '<img class="pv-logo" src="' + logoSrc + '" alt="BSD XR" />' +
+          '<div class="pv-header-right">' +
+            '<div class="pv-doc-type">Project Estimate</div>' +
+            '<div class="pv-doc-title">' + projName + '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="pv-meta">' +
+          '<div><div class="pv-meta-key">Client</div><div class="pv-meta-val">' + clientName + '</div></div>' +
+          '<div><div class="pv-meta-key">Industry</div><div class="pv-meta-val">' + industryVal + '</div></div>' +
+          '<div><div class="pv-meta-key">Date</div><div class="pv-meta-val">' + today + '</div></div>' +
+          '<div><div class="pv-meta-key">Prepared By</div><div class="pv-meta-val">BSD XR</div></div>' +
+          '<div><div class="pv-meta-key">Platform</div><div class="pv-meta-val">' + c.pl.name + '</div></div>' +
+          '<div><div class="pv-meta-key">Timeline</div><div class="pv-meta-val">' + c.tl.name + '</div></div>' +
+        '</div>' +
+
+        '<div class="pv-two-col">' +
+          '<div>' +
+            '<div class="pv-section">' +
+              '<div class="pv-section-title">Project Configuration</div>' +
+              '<div class="pv-item">Type \u2014 ' + c.pt.name + '</div>' +
+              '<div class="pv-item">Platform \u2014 ' + c.pl.name + '</div>' +
+              '<div class="pv-item">Scenes \u2014 ' + c.sc.name + '</div>' +
+              '<div class="pv-item">Content Volume \u2014 ' + c.co.name + '</div>' +
+              '<div class="pv-item">Visual Fidelity \u2014 ' + c.fi.name + '</div>' +
+              '<div class="pv-item">3D Assets \u2014 ' + c.as.name + '</div>' +
+              '<div class="pv-item">Audio \u2014 ' + c.au.name + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="pv-section">' +
+              '<div class="pv-section-title">Features & Interactions</div>' +
+              featuresHTML +
+            '</div>' +
+            '<div class="pv-section">' +
+              '<div class="pv-section-title">Deployment</div>' +
+              deployHTML +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="pv-section">' +
+          '<div class="pv-section-title">Cost Breakdown</div>' +
+          breakdownHTML +
+        '</div>' +
+
+        '<div class="pv-total-bar">' +
+          '<span class="pv-total-key">Total Estimate</span>' +
+          '<span class="pv-total-val">' + fmt(c.total) + '</span>' +
+        '</div>' +
+        '<div class="pv-cad-note">All figures in Canadian Dollars (CAD) &nbsp;&middot;&nbsp; Excludes applicable taxes (GST / PST / HST)</div>' +
+
+        '<div class="pv-disclaimer-box">' +
+          '<div class="pv-disclaimer-title">Estimate Disclaimer</div>' +
+          '<div class="pv-disclaimer-text">This estimate is indicative only and is intended for initial budget planning purposes. Actual project costs will be confirmed following a formal discovery and scoping engagement. Every project is unique &mdash; scope, integrations, revision cycles, and stakeholder requirements all affect final pricing. BSD XR provides formal estimates on all enquiries prior to any contract or commitment. All prices are in Canadian Dollars (CAD) and exclude applicable taxes.</div>' +
+        '</div>' +
+
+        '<div class="pv-footer">' +
+          '<span class="pv-footer-text">&copy; ' + new Date().getFullYear() + ' Bit Space Development Ltd. &mdash; BSD XR</span>' +
+          '<span class="pv-footer-text">info@bsdxr.com &nbsp;&middot;&nbsp; bsdxr.com &nbsp;&middot;&nbsp; Winnipeg, Manitoba, Canada</span>' +
+        '</div>';
+
+      setTimeout(() => window.print(), 150);
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // BOOT
+    // ─────────────────────────────────────────────────────────────────────────
+
+    init();
+  </script>
+</body>
+</html>
